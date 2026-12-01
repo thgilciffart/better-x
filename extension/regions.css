@@ -1,0 +1,6 @@
+:is(
+  [data-testid="cellInnerDiv"]:has([data-better-x-region]),
+  article[data-better-x-region]
+) {
+  display: none !important;
+}

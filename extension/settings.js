@@ -40,6 +40,7 @@
     downloads: true,
     copyImage: true,
     imageExport: { ...imageDefaults, autoExpand: true },
+    regions: '',
     quiet: false,
     quietWidth: null,
     quietSize: null,
@@ -86,6 +87,12 @@
       const font = { x: '', system: 'system-ui', mono: 'monospace' }[value] ?? value
       return typeof font === 'string' ? font.replace(/["\\;{}<>\p{Cc}]/gu, '').trim().slice(0, 100) : defaults[key]
     }
+    if (key === 'regions') return typeof value === 'string' ? value
+      .split(',')
+      .map(part => part.replace(/[^\p{L}\p{N} .'\-]/gu, '').trim().slice(0, 40))
+      .filter(Boolean)
+      .slice(0, 20)
+      .join(', ') : defaults[key]
     if (key === 'quietTheme') return themes.has(value) ? value : defaults[key]
     if (key === 'quietAccent') return typeof value === 'string' && /^#[\da-f]{6}$/i.test(value) ? value.toLowerCase() : defaults[key]
     if (key === 'quietCustomAccent') {

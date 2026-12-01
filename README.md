@@ -10,6 +10,7 @@ A chrome web extension aimed to making [𝕏](https://x.com) a more pleasant exp
 - Adjusting appearance (font, font size, feed width, etc)
 - Quiet mode (a debloated theme)
 - Disabling navigation tabs
+- Hiding posts from countries you name
 - Exporting posts as images via [xeet](https://github.com/rauchg/xeet)
 
 # Requirements

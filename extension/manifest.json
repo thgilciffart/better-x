@@ -56,6 +56,7 @@
         "quiet.js",
         "emoji.js",
         "post-image.js",
+        "regions.js",
         "share.js"
       ],
       "css": [
@@ -63,6 +64,7 @@
         "navigation.css",
         "appearance.css",
         "ads.css",
+        "regions.css",
         "menu.css"
       ],
       "run_at": "document_start"
