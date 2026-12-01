@@ -2,8 +2,9 @@
   "name": "better-x",
   "private": true,
   "scripts": {
-    "update:xeet": "node scripts/update-xeet.mjs",
-    "test": "node test/run.mjs"
+    "build": "node scripts/build.mjs",
+    "test": "node test/run.mjs",
+    "update:xeet": "node scripts/update-xeet.mjs"
   },
   "devDependencies": {
     "@xeet/core": "0.1.2",

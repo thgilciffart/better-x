@@ -19,14 +19,19 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Package the extension
+      - name: Build from source
         run: |
           version=$(jq -er '.version' extension/manifest.json)
           if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
             echo "Release tag $GITHUB_REF_NAME must match manifest version v$version." >&2
             exit 1
           fi
-          git archive --format=zip --output="better-x-$GITHUB_REF_NAME.zip" HEAD:extension
+          node scripts/build.mjs
+
+      - name: Package the build
+        run: |
+          asset="better-x-$GITHUB_REF_NAME.zip"
+          cd dist && zip -qr "../$asset" .
 
       - name: Publish the GitHub release
         env:

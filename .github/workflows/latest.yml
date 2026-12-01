@@ -1,0 +1,38 @@
+# Any push to main rebuilds the rolling "latest" release, so someone who only wants to try the
+# extension can download a zip instead of building. Versioned releases still come from tags.
+name: Latest build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: latest-build
+  cancel-in-progress: true
+
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Build from source
+        run: |
+          node scripts/build.mjs
+          cd dist && zip -qr ../better-x-latest.zip .
+
+      - name: Publish the latest zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create latest better-x-latest.zip \
+            --prerelease \
+            --title "Latest build" \
+            --notes "Built from ${{ github.sha }}. Unpacked extension from main, without a version tag."

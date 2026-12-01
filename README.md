@@ -18,13 +18,24 @@ A chrome web extension aimed to making [𝕏](https://x.com) a more pleasant exp
 
 # Installation
 
-1. Download and extract the `better-x-v*.zip` file from the [latest release](https://github.com/thgilciffart/better-x/releases/latest).
-2. Open `chrome://extensions`.
-3. Turn on **Developer mode**.
-4. Click **Load unpacked** and select the folder containing `manifest.json`.
-5. Refresh any open 𝕏 tabs.
+## From a zip
 
-If you cloned this repository, select the [`extension`](extension/) folder in step 4.
+1. Download `better-x-v*.zip` from the [versioned releases](https://github.com/thgilciffart/better-x/releases), or `better-x-latest.zip` from the [latest build](https://github.com/thgilciffart/better-x/releases/tag/latest) for the tip of `main`.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick the extracted folder.
+3. Refresh any open 𝕏 tabs.
+
+Every push to `main` rebuilds the `latest` zip, and every `v*` tag publishes a versioned zip, so a download never waits on a release.
+
+## From source
+
+The repository holds the source; `dist/` is the build output and is not committed.
+
+```sh
+npm ci
+npm run build          # writes dist/
+```
+
+Then load `dist/` from `chrome://extensions` the same way. Run `npm test` for the browser suite — it loads `extension/` directly, so no build is needed to test.
 
 # Credits
 
