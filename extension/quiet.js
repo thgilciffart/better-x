@@ -13,7 +13,8 @@
   const socialIconSelector = 'article div:has(+ div [data-testid="socialContext"])'
   const detailSelector = 'article[tabindex="-1"]'
   const detailLayout = `${detailSelector} div:has(> div > [role="group"])`
-  const observedSelector = `article, ${groupSelector}, ${navigationSelector}, ${menuSelector}, ${userActions}, [${profileActions}]`
+  const pivotSelector = '[data-testid="pivot"]'
+  const observedSelector = `article, ${groupSelector}, ${navigationSelector}, ${menuSelector}, ${userActions}, [${profileActions}], ${pivotSelector}`
   const searchButtons = new Map()
   let searchDialog
   let nativeSearch
@@ -223,6 +224,23 @@
     markMatches(scope, `${detailLayout} > div:last-child:not(:has([role="group"]))`, 'data-better-x-post-tools')
   }
 
+  function stylePivotValue(row) {
+    const column = row?.querySelector('div:has(> [dir])')
+    const label = column?.firstElementChild
+    const value = column?.lastElementChild
+    const link = label !== value && label?.querySelector('a[href]')
+    if (!link) return
+    let copy = value.querySelector(':scope > [data-better-x-pivot-link]')
+    if (!copy) {
+      copy = value.appendChild(document.createElement('a'))
+      copy.toggleAttribute('data-better-x-pivot-link')
+    }
+    const href = link.getAttribute('href')
+    const text = link.textContent.trim()
+    if (copy.getAttribute('href') !== href) copy.setAttribute('href', href)
+    if (copy.textContent !== text) copy.textContent = text
+  }
+
   function isReplySortMenu(menu, firstItem) {
     for (let row = firstItem; row && row !== menu; row = row.parentElement) {
       for (let heading = row.previousElementSibling; heading; heading = heading.previousElementSibling) {
@@ -251,6 +269,7 @@
       markMatches(root, `div:has(> ${userActions})`, profileActions)
       markMatches(root, socialIconSelector, socialIcon)
       styleDetailLayout(root)
+      for (const row of root.querySelectorAll(pivotSelector)) stylePivotValue(row)
     }
     for (const group of pending || document.querySelectorAll(groupSelector)) {
       if (pending && (!root.contains(group) || !group.matches(groupSelector))) continue
@@ -284,6 +303,7 @@
     if (node.matches(navigationSelector)) navigationChanged = true
     if (node.matches(userActions)) styleProfileActions(node.parentElement)
     if (node.hasAttribute(profileActions)) styleProfileActions(node)
+    if (node.matches(pivotSelector)) stylePivotValue(node)
   }
 
   function queueUpdate() {
@@ -329,6 +349,7 @@
         styleProfileActions(element.parentElement)
       }
       if (record.type === 'childList' && element?.hasAttribute(profileActions)) styleProfileActions(element)
+      if (record.type === 'childList') stylePivotValue(element?.closest(pivotSelector))
 
       const changedChildren = hasElements(record.addedNodes) || hasElements(record.removedNodes)
       if (changedChildren || record.attributeName === 'data-testid' || record.attributeName === 'role') {

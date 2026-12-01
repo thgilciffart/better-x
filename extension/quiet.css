@@ -750,6 +750,8 @@ html[data-better-x-quiet="true"] {
 
     & svg { display: none !important; }
 
+    & > div > div:first-child { display: none !important; }
+
     height: auto !important;
     min-height: 0 !important;
     padding-block: 3px !important;
@@ -775,7 +777,14 @@ html[data-better-x-quiet="true"] {
       transition: var(--quiet-underline-out);
     }
 
-    & [dir]:last-of-type:empty::after { content: "true"; }
+    &:not(:has([dir] a)) [dir]:last-of-type:empty::after { content: "true"; }
+
+    &:has([dir] a) [dir]:first-of-type div:has(a) { display: none !important; }
+
+    & [dir] a {
+      color: inherit !important;
+      text-decoration: none !important;
+    }
 
     & [dir]:last-of-type {
       min-width: 0;

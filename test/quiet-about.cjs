@@ -3,12 +3,16 @@ const { chromium } = require('playwright-core')
 
 const extension = process.env.BETTER_X_EXTENSION || require('node:path').join(__dirname, '..', 'extension')
 
-const row = ({ label, value, trailing = false, colors = true }) => `
+const row = ({ label, value, trailing = false, colors = true, affiliate = '', image = false }) => `
 <div role="tab" aria-selected="false" data-testid="pivot" style="padding-right:16px;padding-left:16px">
   <div class="row">
-    <div class="icon"><svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"></path></svg></div>
+    <div class="icon">${image
+      ? '<div class="badge"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="22" height="22"></div>'
+      : '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"></path></svg>'}</div>
     <div class="column">
-      <div dir="ltr"${colors ? ' style="color: rgb(231, 233, 234);"' : ''}><span>${label}</span></div>
+      <div dir="ltr"${colors ? ' style="color: rgb(231, 233, 234);"' : ''}>${label}${affiliate
+        ? `<div class="entity"><div><a href="/${affiliate}" role="link"><span>@${affiliate}</span></a></div></div>`
+        : ''}</div>
       <div dir="ltr"${colors ? ' style="color: rgb(113, 118, 123);"' : ''}>${value ? `<span>${value}</span>` : ''}</div>
     </div>
     ${trailing ? '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"></path></svg>' : ''}
@@ -30,6 +34,7 @@ const fixture = `<!doctype html><meta charset="utf-8"><style>
   ${row({ label: 'Date joined', value: 'October 2020' })}
   ${row({ label: 'Account based in', value: 'Australia', trailing: true })}
   ${row({ label: 'ID Verified', value: '' })}
+  ${row({ label: 'An affiliate of ', value: '', affiliate: 'pangram', image: true })}
 </div>
 <div role="tablist"><div role="tab" aria-selected="true"><div><div dir="ltr"><span>For you</span></div></div></div></div>`
 
@@ -61,15 +66,17 @@ const fixture = `<!doctype html><meta charset="utf-8"><style>
           value: dirs[1].textContent.trim(),
           hasValue: dirs[1].textContent.trim().length > 0,
           svgShown: [...pivot.querySelectorAll('svg')].some(svg => getComputedStyle(svg).display !== 'none'),
+          iconShown: getComputedStyle(pivot.firstElementChild.firstElementChild).display !== 'none',
           background: getComputedStyle(pivot).backgroundColor,
           lowercased: getComputedStyle(dirs[0]).textTransform,
         }
       })
     })
-    assert.equal(shape.length, 3)
+    assert.equal(shape.length, 4)
     for (const pivot of shape) {
       assert.equal(pivot.columnDirection, 'row', 'the label and value sit in a row')
       assert.equal(pivot.svgShown, false, 'icons stay hidden')
+      assert.equal(pivot.iconShown, false, 'the icon gutter is dropped, not left as an empty box')
       assert.equal(pivot.lowercased, 'lowercase', 'labels stay lowercase')
       assert.ok(pivot.rowHeight < 40, `rows stay compact, got ${pivot.rowHeight}px`)
       if (!pivot.hasValue) continue
@@ -99,6 +106,30 @@ const fixture = `<!doctype html><meta charset="utf-8"><style>
     assert.equal(empty.text, '', 'the badge row ships an empty value')
     assert.equal(empty.content, '"true"', 'an empty value reads as true, got ' + empty.content)
     assert.ok(empty.right <= 1, 'the generated word sits flush right, off by ' + empty.right + 'px')
+
+    const affiliate = await page.evaluate(() => {
+      const column = [...document.querySelectorAll('[data-testid="pivot"]')][3].querySelector('div:has(> [dir])')
+      const [label, value] = [...column.children]
+      const link = value.querySelector('a')
+      const style = getComputedStyle(value)
+      return {
+        label: label.innerText.trim(),
+        inline: label.querySelector('div') ? getComputedStyle(label.querySelector('div')).display : 'absent',
+        value: value.innerText.trim(),
+        generated: getComputedStyle(value, '::after').content,
+        href: link?.getAttribute('href'),
+        linkColor: link ? getComputedStyle(link).color : undefined,
+        color: style.color,
+        right: Math.round(column.getBoundingClientRect().right - value.getBoundingClientRect().right),
+      }
+    })
+    assert.equal(affiliate.label, 'an affiliate of', 'the handle leaves the label, got ' + affiliate.label)
+    assert.equal(affiliate.inline, 'none', 'the label keeps only its words, got ' + affiliate.inline)
+    assert.equal(affiliate.value, '@pangram', 'the handle reads as the value, got ' + affiliate.value)
+    assert.equal(affiliate.generated, 'none', 'a linked row never invents true, got ' + affiliate.generated)
+    assert.equal(affiliate.href, '/pangram', 'the value keeps the link, got ' + affiliate.href)
+    assert.equal(affiliate.linkColor, affiliate.color, 'the handle reads like any other value, got ' + affiliate.linkColor)
+    assert.ok(affiliate.right <= 1, 'the handle sits flush right, off by ' + affiliate.right + 'px')
 
     const rows = page.locator('[data-testid="pivot"]')
     await rows.first().hover()
@@ -167,6 +198,25 @@ const fixture = `<!doctype html><meta charset="utf-8"><style>
     })
     assert.equal(tab.display, 'block', 'the pivot row rules stay out of the tab bar, got ' + tab.display)
 
-    console.log('PASS: About rows read as one line, only the value underlines on hover, and no wash appears')
+    const late = await page.evaluate(async () => {
+      const about = document.getElementById('about')
+      about.insertAdjacentHTML('beforeend', `
+        <div role="tab" aria-selected="false" data-testid="pivot" style="padding-right:16px;padding-left:16px">
+          <div class="row"><div class="icon"><svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"></path></svg></div>
+          <div class="column">
+            <div dir="ltr">An affiliate of <div class="entity"><div><a href="/xai" role="link"><span>@xai</span></a></div></div></div>
+            <div dir="ltr"></div>
+          </div></div>
+        </div>`)
+      await new Promise(resolve => setTimeout(resolve, 400))
+      const column = [...document.querySelectorAll('[data-testid="pivot"]')].at(-1).querySelector('div:has(> [dir])')
+      const [label, value] = [...column.children]
+      return { label: label.innerText.trim(), value: value.innerText.trim(), href: value.querySelector('a')?.getAttribute('href') }
+    })
+    assert.equal(late.label, 'an affiliate of', 'a row mounted later keeps only its words, got ' + late.label)
+    assert.equal(late.value, '@xai', 'a row mounted later still moves its handle, got ' + late.value)
+    assert.equal(late.href, '/xai', 'and keeps the link, got ' + late.href)
+
+    console.log('PASS: About rows read as one line, only the value underlines on hover, no wash appears, and an affiliate reads as its handle')
   } finally { await browser.close() }
 })().catch(error => { console.error(error); process.exitCode = 1 })
